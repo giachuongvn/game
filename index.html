@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ngân Hàng Phát Thịnh – Bank Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Serif+4:ital,wght@0,300;0,400;1,300&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #f5f0e8;
+    --paper: #faf6ee;
+    --ink: #1a1208;
+    --gold: #b8860b;
+    --gold-light: #d4a843;
+    --red: #8b1a1a;
+    --green: #1a4a2e;
+    --counter: #2c1810;
+    --counter-light: #3d2415;
+    --wood: #5c3317;
+    --glass: rgba(245,240,232,0.08);
+    --shadow: 0 4px 24px rgba(0,0,0,0.5);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--counter);
+    font-family: 'Source Serif 4', Georgia, serif;
+    color: var(--cream);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  #header {
+    background: linear-gradient(135deg, #1a0f05 0%, #2c1810 50%, #1a0f05 100%);
+    border-bottom: 3px solid var(--gold);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.6);
+  }
+
+  .bank-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--gold-light);
+    letter-spacing: 2px;
+    text-shadow: 0 0 20px rgba(184,134,11,0.4);
+  }
+
+  .bank-title span { color: var(--cream); font-weight: 400; }
+
+  #hud {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .hud-item {
+    text-align: center;
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  .hud-item strong {
+    display: block;
+    font-size: 1.1rem;
+    color: var(--cream);
+    font-family: 'Playfair Display', serif;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  #main {
+    display: grid;
+    grid-template-columns: 280px 1fr 320px;
+    grid-template-rows: auto 1fr;
+    gap: 0;
+    height: calc(100vh - 60px);
+  }
+
+  /* ── LEFT: COUNTERS ── */
+  #counters-panel {
+    background: linear-gradient(180deg, #1e0f06 0%, #2c1810 100%);
+    border-right: 2px solid var(--gold);
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+
+  .panel-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.75rem;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgba(184,134,11,0.3);
+    padding-bottom: 8px;
+    margin-bottom: 4px;
+  }
+
+  .counter-card {
+    background: linear-gradient(135deg, var(--counter-light), #2c1810);
+    border: 1px solid rgba(184,134,11,0.3);
+    border-radius: 4px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .counter-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--gold);
+    transform: scaleX(0);
+    transition: transform 0.2s;
+  }
+
+  .counter-card:hover::before,
+  .counter-card.active::before { transform: scaleX(1); }
+
+  .counter-card:hover {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, #4a2a18, #3d2415);
+  }
+
+  .counter-card.active {
+    border-color: var(--gold-light);
+    box-shadow: 0 0 15px rgba(184,134,11,0.2);
+  }
+
+  .counter-card.busy { cursor: default; opacity: 0.85; }
+
+  .counter-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--gold-light);
+    font-weight: 700;
+  }
+
+  .counter-label {
+    font-size: 0.7rem;
+    color: var(--cream);
+    opacity: 0.7;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .counter-status {
+    margin-top: 8px;
+    font-size: 0.7rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #888;
+    animation: none;
+  }
+
+  .status-dot.free { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-dot.busy { background: var(--gold); box-shadow: 0 0 6px var(--gold); animation: pulse 1.5s infinite; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── CENTER: MAIN AREA ── */
+  #center-area {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #1a0f05;
+  }
+
+  /* Paper document */
+  #doc-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-y: auto;
+    background: radial-gradient(ellipse at center, #241208 0%, #1a0a03 100%);
+    position: relative;
+  }
+
+  #doc-area::before {
+    content: '🏦';
+    position: absolute;
+    font-size: 8rem;
+    opacity: 0.04;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    pointer-events: none;
+  }
+
+  #idle-msg {
+    text-align: center;
+    color: rgba(245,240,232,0.2);
+    font-family: 'Playfair Display', serif;
+  }
+
+  #idle-msg h2 { font-size: 1.6rem; margin-bottom: 8px; color: rgba(184,134,11,0.3); }
+  #idle-msg p { font-size: 0.85rem; }
+
+  /* THE PAPER */
+  #paper {
+    width: 420px;
+    min-height: 540px;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 36px 40px;
+    position: relative;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.7), inset 0 0 60px rgba(0,0,0,0.05);
+    border: 1px solid rgba(0,0,0,0.15);
+    font-family: 'Special Elite', 'Times New Roman', serif;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    display: none;
+  }
+
+  #paper::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 40px; right: 40px;
+    height: 6px;
+    background: repeating-linear-gradient(90deg, var(--gold) 0, var(--gold) 8px, transparent 8px, transparent 16px);
+  }
+
+  #paper::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 40px; right: 40px;
+    height: 6px;
+    background: repeating-linear-gradient(90deg, var(--gold) 0, var(--gold) 8px, transparent 8px, transparent 16px);
+  }
+
+  .paper-bank-name {
+    text-align: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-bottom: 2px;
+  }
+
+  .paper-bank-sub {
+    text-align: center;
+    font-size: 0.65rem;
+    color: #666;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .paper-title {
+    text-align: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--ink);
+    border-top: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+    padding: 6px 0;
+    margin-bottom: 16px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .paper-row {
+    display: flex;
+    align-items: flex-end;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(0,0,0,0.15);
+    padding-bottom: 4px;
+    min-height: 28px;
+  }
+
+  .paper-label {
+    font-size: 0.7rem;
+    color: #444;
+    min-width: 120px;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .paper-value {
+    flex: 1;
+    color: var(--ink);
+    font-size: 0.85rem;
+    min-height: 20px;
+    position: relative;
+  }
+
+  .paper-value.error-field {
+    color: var(--red);
+    text-decoration: underline wavy var(--red);
+  }
+
+  .paper-value .cursor {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    background: var(--ink);
+    animation: blink 0.7s infinite;
+    vertical-align: text-bottom;
+    margin-left: 1px;
+  }
+
+  @keyframes blink { 0%,49%{opacity:1} 50%,100%{opacity:0} }
+
+  .paper-date-row {
+    display: flex;
+    justify-content: flex-end;
+    font-size: 0.72rem;
+    color: #555;
+    margin-bottom: 14px;
+  }
+
+  .sig-area {
+    margin-top: 24px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .sig-box {
+    text-align: center;
+    width: 120px;
+  }
+
+  .sig-line {
+    border-bottom: 1px solid var(--ink);
+    height: 36px;
+    margin-bottom: 4px;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.9rem;
+    font-style: italic;
+    color: var(--ink);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 2px;
+  }
+
+  .sig-label {
+    font-size: 0.62rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .paper-stamp {
+    position: absolute;
+    bottom: 60px;
+    right: 50px;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    border: 3px solid var(--red);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.55rem;
+    color: var(--red);
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: 'Playfair Display', serif;
+    transform: rotate(-25deg);
+    opacity: 0;
+    font-weight: 700;
+  }
+
+  .paper-stamp.approved {
+    border-color: var(--green);
+    color: var(--green);
+    opacity: 0.8;
+    animation: stampIn 0.3s ease;
+  }
+
+  .paper-stamp.rejected {
+    border-color: var(--red);
+    color: var(--red);
+    opacity: 0.8;
+    animation: stampIn 0.3s ease;
+  }
+
+  @keyframes stampIn {
+    from { transform: rotate(-25deg) scale(2); opacity: 0; }
+    to { transform: rotate(-25deg) scale(1); opacity: 0.8; }
+  }
+
+  /* Error highlight */
+  .error-highlight { background: rgba(139,26,26,0.12); border-radius: 2px; }
+
+  /* ── BOTTOM: CONTROLS ── */
+  #controls {
+    background: linear-gradient(180deg, #1e0f06 0%, #150a02 100%);
+    border-top: 2px solid var(--gold);
+    padding: 12px 20px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.78rem;
+    letter-spacing: 1px;
+    padding: 8px 20px;
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn-approve {
+    background: linear-gradient(135deg, #1a4a2e, #276640);
+    color: #a0ffc0;
+    border: 1px solid #276640;
+  }
+
+  .btn-approve:hover:not(:disabled) {
+    background: linear-gradient(135deg, #276640, #1a4a2e);
+    box-shadow: 0 0 15px rgba(26,74,46,0.5);
+  }
+
+  .btn-reject {
+    background: linear-gradient(135deg, #5a1010, #8b1a1a);
+    color: #ffaaaa;
+    border: 1px solid #8b1a1a;
+  }
+
+  .btn-reject:hover:not(:disabled) {
+    background: linear-gradient(135deg, #8b1a1a, #5a1010);
+    box-shadow: 0 0 15px rgba(139,26,26,0.5);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #8a6010, #b8860b);
+    color: var(--ink);
+    border: 1px solid var(--gold-light);
+    font-weight: 700;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #b8860b, #d4a843);
+    box-shadow: 0 0 15px rgba(184,134,11,0.5);
+  }
+
+  #timer-bar-wrap {
+    flex: 1;
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    overflow: hidden;
+    min-width: 80px;
+  }
+
+  #timer-bar {
+    height: 100%;
+    background: var(--gold);
+    width: 100%;
+    transition: width 1s linear, background 0.5s;
+  }
+
+  #timer-text {
+    font-size: 0.7rem;
+    color: var(--gold);
+    letter-spacing: 1px;
+    min-width: 36px;
+  }
+
+  /* ── RIGHT: DIALOG ── */
+  #dialog-panel {
+    background: linear-gradient(180deg, #1e0f06 0%, #2c1810 100%);
+    border-left: 2px solid var(--gold);
+    display: flex;
+    flex-direction: column;
+    padding: 16px 14px;
+    gap: 12px;
+    overflow: hidden;
+  }
+
+  #npc-portrait {
+    text-align: center;
+    padding: 12px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 4px;
+    border: 1px solid rgba(184,134,11,0.2);
+  }
+
+  .npc-avatar {
+    font-size: 3rem;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .npc-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.85rem;
+    color: var(--gold-light);
+  }
+
+  .npc-type {
+    font-size: 0.65rem;
+    color: rgba(245,240,232,0.5);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  #dialog-log {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .dialog-bubble {
+    background: rgba(0,0,0,0.3);
+    border-left: 3px solid var(--gold);
+    border-radius: 0 4px 4px 0;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .dialog-bubble.player {
+    border-left-color: var(--cream);
+    opacity: 0.7;
+    font-style: italic;
+    font-size: 0.72rem;
+  }
+
+  .dialog-speaker {
+    font-size: 0.62rem;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 3px;
+  }
+
+  .dialog-bubble.player .dialog-speaker { color: rgba(245,240,232,0.5); }
+
+  /* Score popup */
+  .score-pop {
+    position: fixed;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    pointer-events: none;
+    animation: scorePop 1.5s ease forwards;
+    z-index: 9999;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+  }
+
+  @keyframes scorePop {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    60% { opacity: 1; transform: translateY(-40px) scale(1.2); }
+    100% { opacity: 0; transform: translateY(-80px) scale(0.8); }
+  }
+
+  /* Error list */
+  #error-list {
+    background: rgba(139,26,26,0.15);
+    border: 1px solid rgba(139,26,26,0.4);
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-size: 0.72rem;
+    display: none;
+  }
+
+  #error-list h4 {
+    color: #ff9999;
+    margin-bottom: 6px;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.8rem;
+  }
+
+  #error-list ul { padding-left: 14px; color: #ffaaaa; }
+  #error-list li { margin-bottom: 3px; }
+
+  .notification {
+    position: fixed;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--counter);
+    border: 2px solid var(--gold);
+    padding: 12px 24px;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.9rem;
+    color: var(--gold-light);
+    z-index: 1000;
+    animation: notifIn 0.3s ease, notifOut 0.3s ease 2.2s forwards;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.7);
+    letter-spacing: 1px;
+    text-align: center;
+  }
+
+  @keyframes notifIn { from{opacity:0;top:50px} to{opacity:1;top:70px} }
+  @keyframes notifOut { from{opacity:1} to{opacity:0} }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 2px; opacity: 0.5; }
+
+  .writing-progress {
+    font-size: 0.68rem;
+    color: var(--gold);
+    text-align: center;
+    letter-spacing: 2px;
+    animation: pulse 1.5s infinite;
+  }
+
+  #cash-confirm-panel {
+    display: none;
+    background: rgba(26,74,46,0.2);
+    border: 1px solid rgba(26,74,46,0.5);
+    border-radius: 4px;
+    padding: 12px;
+    font-size: 0.78rem;
+    text-align: center;
+  }
+
+  #cash-confirm-panel p { margin-bottom: 10px; color: #a0ffc0; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="bank-title">🏛 NGÂN HÀNG <span>PHÁT THỊNH</span> VIỆT NAM</div>
+  <div id="hud">
+    <div class="hud-item">💰 Tiền Quầy<strong id="hud-cash">10,000,000 ₫</strong></div>
+    <div class="hud-item">✅ Đúng<strong id="hud-correct">0</strong></div>
+    <div class="hud-item">❌ Sai<strong id="hud-wrong">0</strong></div>
+    <div class="hud-item">🏆 Điểm<strong id="hud-score">0</strong></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- LEFT: COUNTERS -->
+  <div id="counters-panel">
+    <div class="panel-title">Quầy Giao Dịch</div>
+    <div id="counters-list"></div>
+
+    <div style="margin-top:12px">
+      <div class="panel-title">Thông Tin Ca</div>
+      <div style="font-size:0.72rem; color:rgba(245,240,232,0.5); line-height:1.8; margin-top:6px">
+        <div>🕐 Ca: Sáng (8h–12h)</div>
+        <div id="customer-count" style="margin-top:4px">👥 Khách đã phục vụ: 0</div>
+        <div id="difficulty-label" style="margin-top:4px">📊 Mức độ: Dễ</div>
+      </div>
+    </div>
+
+    <div id="error-list">
+      <h4>⚠️ Lỗi Phát Hiện</h4>
+      <ul id="error-items"></ul>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div id="center-area">
+    <div id="doc-area">
+      <div id="idle-msg">
+        <h2>Chào mừng đến ca làm việc</h2>
+        <p>Chọn một quầy trống để bắt đầu nhận khách</p>
+      </div>
+      <div id="paper">
+        <div class="paper-bank-name">NGÂN HÀNG PHÁT THỊNH VIỆT NAM</div>
+        <div class="paper-bank-sub">Phát Thịnh Bank · Chi nhánh Hà Nội · ĐT: (024) 3821-xxxx</div>
+        <div id="paper-title" class="paper-title">GIẤY RÚT TIỀN MẶT</div>
+        <div class="paper-date-row">
+          Ngày: <span id="paper-date" style="margin-left:6px"></span>
+        </div>
+        <div class="paper-row"><div class="paper-label">Họ và tên</div><div class="paper-value" id="pv-name"></div></div>
+        <div class="paper-row"><div class="paper-label">Số CMND/CCCD</div><div class="paper-value" id="pv-id"></div></div>
+        <div class="paper-row"><div class="paper-label">Số tài khoản</div><div class="paper-value" id="pv-account"></div></div>
+        <div class="paper-row"><div class="paper-label">Số tiền (số)</div><div class="paper-value" id="pv-amount"></div></div>
+        <div class="paper-row"><div class="paper-label">Số tiền (chữ)</div><div class="paper-value" id="pv-amount-text"></div></div>
+        <div id="extra-row" class="paper-row" style="display:none"><div class="paper-label" id="extra-label">Ngân hàng đến</div><div class="paper-value" id="pv-extra"></div></div>
+        <div class="paper-row"><div class="paper-label">Nội dung</div><div class="paper-value" id="pv-content"></div></div>
+        <div class="sig-area">
+          <div class="sig-box">
+            <div class="sig-line" id="sig-customer"></div>
+            <div class="sig-label">Chữ ký khách hàng</div>
+          </div>
+          <div class="sig-box">
+            <div class="sig-line" id="sig-teller"></div>
+            <div class="sig-label">Giao dịch viên</div>
+          </div>
+        </div>
+        <div class="paper-stamp" id="paper-stamp">DUYỆT</div>
+      </div>
+    </div>
+
+    <div id="controls">
+      <button class="btn btn-primary" id="btn-select-paper" disabled>📋 Chọn Giấy Tờ</button>
+      <div id="timer-bar-wrap" style="display:none">
+        <div id="timer-bar"></div>
+      </div>
+      <div id="timer-text" style="display:none">60s</div>
+      <div style="flex:1"></div>
+      <button class="btn btn-approve" id="btn-approve" disabled>✔ Duyệt</button>
+      <button class="btn btn-reject" id="btn-reject" disabled>✘ Từ Chối</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: DIALOG -->
+  <div id="dialog-panel">
+    <div id="npc-portrait">
+      <div class="npc-avatar" id="npc-avatar">🏦</div>
+      <div class="npc-name" id="npc-name">Chờ khách...</div>
+      <div class="npc-type" id="npc-type">Chọn quầy để bắt đầu</div>
+    </div>
+
+    <div id="cash-confirm-panel">
+      <p id="cash-confirm-text">Khách muốn nhận tiền mặt</p>
+      <button class="btn btn-approve" id="btn-give-cash" style="width:100%">💵 Đưa Tiền</button>
+    </div>
+
+    <div class="panel-title" style="margin-top:4px">Hội Thoại</div>
+    <div id="dialog-log"></div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════
+// DATA & CONFIG
+// ═══════════════════════════════
+
+const NAMES = ['Nguyễn Văn An','Trần Thị Bích','Lê Minh Châu','Phạm Quốc Dũng','Hoàng Thu Hà','Vũ Đình Khoa','Đỗ Thanh Lan','Bùi Văn Mạnh','Ngô Thị Ngọc','Dương Anh Tuấn','Lý Thu Hường','Cao Thị Kim'];
+const BANKS = ['Vietcombank','Agribank','BIDV','VietinBank','Techcombank','MB Bank','ACB'];
+const CONTENTS_WITHDRAW = ['Rút tiền sinh hoạt','Chi tiêu cá nhân','Thanh toán học phí','Rút tiền tiết kiệm'];
+const CONTENTS_TRANSFER = ['Thanh toán hợp đồng','Chuyển tiền gia đình','Thanh toán dịch vụ','Nộp học phí'];
+const CONTENTS_OPEN = ['Mở tài khoản thanh toán','Đăng ký tài khoản mới','Mở tài khoản tiết kiệm'];
+
+const AVATARS = ['👨','👩','👴','👵','🧑','👦','👧'];
+const SERVICE_TYPES = ['withdraw','transfer','open'];
+const SERVICE_LABELS = { withdraw:'Rút tiền mặt', transfer:'Chuyển tiền', open:'Mở tài khoản' };
+
+const NUM_COUNTERS = 3;
+const WRITE_TOTAL_TIME = 55; // seconds
+
+// ═══════════════════════════════
+// STATE
+// ═══════════════════════════════
+
+let state = {
+  cash: 10000000,
+  score: 0,
+  correct: 0,
+  wrong: 0,
+  customersServed: 0,
+  activeCounter: null,
+  phase: 'idle', // idle | choosing | writing | checking | cashout | done
+  counters: [],
+  currentCustomer: null,
+  currentDoc: null,
+  docErrors: [],
+  writeTimer: null,
+  writeProgress: 0,
+  paperFields: {},
+};
+
+// ═══════════════════════════════
+// INIT
+// ═══════════════════════════════
+
+function init() {
+  for (let i = 0; i < NUM_COUNTERS; i++) {
+    state.counters.push({ id: i+1, busy: false });
+  }
+  renderCounters();
+  updateHUD();
+}
+
+// ═══════════════════════════════
+// CUSTOMER GENERATOR
+// ═══════════════════════════════
+
+function generateCustomer() {
+  const difficulty = Math.min(Math.floor(state.customersServed / 3), 3);
+  const service = SERVICE_TYPES[Math.floor(Math.random() * SERVICE_TYPES.length)];
+  const amount = (Math.floor(Math.random() * 48) + 2) * 500000;
+  const name = NAMES[Math.floor(Math.random() * NAMES.length)];
+  const idNum = '0' + Math.floor(Math.random() * 9e11 + 1e11);
+  const account = Array.from({length:12}, () => Math.floor(Math.random()*10)).join('');
+  const today = new Date();
+  const dateStr = `${String(today.getDate()).padStart(2,'0')}/${String(today.getMonth()+1).padStart(2,'0')}/${today.getFullYear()}`;
+
+  // Errors (increases with difficulty)
+  const errorPool = ['amount_text_mismatch','format_error','missing_content','amount_zero','wrong_account_format'];
+  const numErrors = difficulty === 0 ? (Math.random() < 0.3 ? 1 : 0)
+                  : difficulty === 1 ? (Math.random() < 0.5 ? 1 : 0)
+                  : difficulty === 2 ? (Math.random() < 0.6 ? Math.floor(Math.random()*2)+1 : 0)
+                  : (Math.random() < 0.7 ? Math.floor(Math.random()*2)+2 : 1);
+
+  const shuffled = [...errorPool].sort(() => Math.random()-0.5);
+  const errors = shuffled.slice(0, numErrors);
+
+  // Build document data
+  const doc = {
+    service,
+    name,
+    idNum,
+    account,
+    amount,
+    date: dateStr,
+    content: service === 'withdraw' ? CONTENTS_WITHDRAW[Math.floor(Math.random()*CONTENTS_WITHDRAW.length)]
+            : service === 'transfer' ? CONTENTS_TRANSFER[Math.floor(Math.random()*CONTENTS_TRANSFER.length)]
+            : CONTENTS_OPEN[Math.floor(Math.random()*CONTENTS_OPEN.length)],
+    destBank: BANKS[Math.floor(Math.random()*BANKS.length)],
+    destAccount: Array.from({length:12}, () => Math.floor(Math.random()*10)).join(''),
+    errors,
+    hasError: errors.length > 0,
+  };
+
+  // Apply errors to displayed values
+  doc.displayAmount = doc.amount;
+  doc.displayAmountText = numberToWords(doc.amount);
+  doc.displayContent = doc.content;
+  doc.displayAccount = doc.account;
+
+  if (errors.includes('amount_text_mismatch')) {
+    // Amount in words doesn't match number
+    doc.displayAmountText = numberToWords(doc.amount + 500000);
+  }
+  if (errors.includes('format_error')) {
+    // Amount shown as text instead of number
+    doc.displayAmount = 'Hai triệu rưỡi';
+  }
+  if (errors.includes('missing_content')) {
+    doc.displayContent = '';
+  }
+  if (errors.includes('amount_zero')) {
+    doc.displayAmount = 0;
+  }
+  if (errors.includes('wrong_account_format')) {
+    doc.displayAccount = doc.account.slice(0,8) + 'XX' + doc.account.slice(10);
+  }
+
+  const avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+
+  return {
+    name, avatar, service, doc,
+    dialogState: 'greeting',
+  };
+}
+
+// ═══════════════════════════════
+// NUMBER TO WORDS (VN)
+// ═══════════════════════════════
+
+function numberToWords(n) {
+  if (n === 0) return 'Không đồng';
+  const units = ['','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'];
+  const millions = Math.floor(n / 1000000);
+  const thousands = Math.floor((n % 1000000) / 1000);
+  const remainder = n % 1000;
+  let result = '';
+  if (millions > 0) result += units[millions] + ' triệu ';
+  if (thousands > 0) result += units[Math.floor(thousands/100)] + (Math.floor(thousands/100)>0?' trăm ':'') + (thousands%100 > 0 ? units[Math.floor((thousands%10 === 0 && thousands > 9) ? thousands/10 : thousands%10)] : '') + ' nghìn ';
+  if (remainder > 0) result += units[Math.floor(remainder/100)] + ' trăm ' + (remainder%100>0 ? units[Math.floor(remainder/10)]*10>0 ? '' : '' : '');
+  // Simplified but reasonable
+  const m = Math.floor(n/1000000), t = Math.floor((n%1000000)/1000), h = n%1000;
+  let out = '';
+  if(m) out += units[m] + ' triệu ';
+  if(t) {
+    const th = Math.floor(t/100), tm = Math.floor((t%100)/10), tu = t%10;
+    if(th) out += units[th]+' trăm ';
+    if(tm) out += units[tm === 1 ? 1 : tm]+(tm===1?'mười':'mươi')+' ';
+    if(tu && tm) out += units[tu]+' ';
+    if(tu && !tm) out += 'linh '+units[tu]+' ';
+    out += 'nghìn ';
+  }
+  if(h) {
+    const hh = Math.floor(h/100), hm = Math.floor((h%100)/10), hu = h%10;
+    if(hh) out += units[hh]+' trăm ';
+    if(hm) out += units[hm]+'mươi ';
+    if(hu) out += units[hu]+' ';
+  }
+  out += 'đồng chẵn';
+  return out.charAt(0).toUpperCase() + out.slice(1).trim();
+}
+
+function formatCash(n) {
+  return n.toLocaleString('vi-VN') + ' ₫';
+}
+
+// ═══════════════════════════════
+// RENDER COUNTERS
+// ═══════════════════════════════
+
+function renderCounters() {
+  const list = document.getElementById('counters-list');
+  list.innerHTML = '';
+  state.counters.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'counter-card' + (c.busy ? ' busy' : '') + (state.activeCounter === c.id ? ' active' : '');
+    div.innerHTML = `
+      <div class="counter-num">Quầy ${c.id}</div>
+      <div class="counter-label">${c.busy ? 'Đang phục vụ' : 'Giao dịch thông thường'}</div>
+      <div class="counter-status">
+        <div class="status-dot ${c.busy ? 'busy' : 'free'}"></div>
+        <span style="font-size:0.68rem;color:rgba(245,240,232,0.6)">${c.busy ? 'Đang bận' : 'Trống – Click để nhận khách'}</span>
+      </div>
+    `;
+    if (!c.busy) {
+      div.onclick = () => selectCounter(c.id);
+    }
+    list.appendChild(div);
+  });
+}
+
+// ═══════════════════════════════
+// SELECT COUNTER
+// ═══════════════════════════════
+
+function selectCounter(id) {
+  if (state.phase !== 'idle') return;
+  state.activeCounter = id;
+  state.counters[id-1].busy = true;
+  renderCounters();
+  startCustomer();
+}
+
+// ═══════════════════════════════
+// START CUSTOMER
+// ═══════════════════════════════
+
+function startCustomer() {
+  state.phase = 'choosing';
+  const customer = generateCustomer();
+  state.currentCustomer = customer;
+  state.currentDoc = customer.doc;
+  state.docErrors = [];
+
+  // Update NPC portrait
+  document.getElementById('npc-avatar').textContent = customer.avatar;
+  document.getElementById('npc-name').textContent = customer.name;
+  document.getElementById('npc-type').textContent = SERVICE_LABELS[customer.service];
+
+  // Dialog
+  clearDialog();
+  const greetings = [
+    'Chào buổi sáng! Tôi muốn ' + SERVICE_LABELS[customer.service].toLowerCase() + ' ạ.',
+    'Xin chào, tôi cần ' + SERVICE_LABELS[customer.service].toLowerCase() + ' được không ạ?',
+    'Chào nhân viên, tôi cần giúp đỡ về ' + SERVICE_LABELS[customer.service].toLowerCase() + '.',
+  ];
+  addDialog(customer.name, greetings[Math.floor(Math.random()*greetings.length)]);
+
+  // Show idle message update
+  document.getElementById('idle-msg').style.display = 'none';
+  document.getElementById('paper').style.display = 'none';
+
+  // Enable paper selection
+  document.getElementById('btn-select-paper').disabled = false;
+  document.getElementById('btn-approve').disabled = true;
+  document.getElementById('btn-reject').disabled = true;
+  document.getElementById('cash-confirm-panel').style.display = 'none';
+  document.getElementById('error-list').style.display = 'none';
+}
+
+// ═══════════════════════════════
+// SELECT PAPER
+// ═══════════════════════════════
+
+document.getElementById('btn-select-paper').onclick = () => {
+  if (state.phase !== 'choosing') return;
+  state.phase = 'writing';
+
+  addDialog('Bạn (GDV)', 'Vui lòng điền vào mẫu giấy tờ.');
+  addDialog(state.currentCustomer.name, 'Vâng, để tôi điền vào ạ...');
+
+  document.getElementById('btn-select-paper').disabled = true;
+  showPaper();
+  startWriting();
+};
+
+// ═══════════════════════════════
+// SHOW PAPER
+// ═══════════════════════════════
+
+function showPaper() {
+  const paper = document.getElementById('paper');
+  const doc = state.currentDoc;
+  paper.style.display = 'block';
+
+  const titleMap = { withdraw:'GIẤY RÚT TIỀN MẶT', transfer:'GIẤY CHUYỂN TIỀN', open:'GIẤY MỞ TÀI KHOẢN' };
+  document.getElementById('paper-title').textContent = titleMap[doc.service];
+  document.getElementById('paper-date').textContent = '';
+  document.getElementById('paper-stamp').className = 'paper-stamp';
+  document.getElementById('paper-stamp').textContent = 'DUYỆT';
+
+  // Extra row
+  const extraRow = document.getElementById('extra-row');
+  if (doc.service === 'transfer') {
+    extraRow.style.display = 'flex';
+    document.getElementById('extra-label').textContent = 'Ngân hàng nhận';
+  } else if (doc.service === 'open') {
+    extraRow.style.display = 'flex';
+    document.getElementById('extra-label').textContent = 'Loại tài khoản';
+  } else {
+    extraRow.style.display = 'none';
+  }
+
+  // Clear all values
+  ['pv-name','pv-id','pv-account','pv-amount','pv-amount-text','pv-extra','pv-content','sig-customer','sig-teller'].forEach(id => {
+    document.getElementById(id).textContent = '';
+    document.getElementById(id).className = document.getElementById(id).className.replace(' error-field','').replace(' error-highlight','');
+  });
+
+  document.getElementById('paper-date').textContent = '';
+}
+
+// ═══════════════════════════════
+// WRITING ANIMATION
+// ═══════════════════════════════
+
+function startWriting() {
+  const doc = state.currentDoc;
+  const timerBar = document.getElementById('timer-bar');
+  const timerText = document.getElementById('timer-text');
+  const timerWrap = document.getElementById('timer-bar-wrap');
+
+  timerWrap.style.display = 'flex';
+  timerText.style.display = 'block';
+  timerBar.style.width = '100%';
+  timerBar.style.background = 'var(--gold)';
+
+  state.writeProgress = 0;
+  let elapsed = 0;
+  const TOTAL = WRITE_TOTAL_TIME;
+
+  // Fields to write in sequence
+  const fields = [
+    { el: 'paper-date', value: doc.date, delay: 2 },
+    { el: 'pv-name', value: doc.name, delay: 6 },
+    { el: 'pv-id', value: doc.idNum, delay: 12 },
+    { el: 'pv-account', value: doc.service === 'open' ? '(Sẽ cấp sau)' : doc.displayAccount, delay: 18 },
+    { el: 'pv-amount', value: String(doc.displayAmount), delay: 26 },
+    { el: 'pv-amount-text', value: doc.displayAmountText, delay: 33 },
+    { el: 'pv-extra', value: doc.service === 'transfer' ? doc.destBank + ' – TK: ' + doc.destAccount : 'Thanh toán', delay: 38 },
+    { el: 'pv-content', value: doc.displayContent, delay: 44 },
+    { el: 'sig-customer', value: doc.name.split(' ').pop(), delay: 50 },
+  ];
+
+  let fieldIdx = 0;
+  let fieldTimer = null;
+
+  function writeField(field) {
+    const el = document.getElementById(field.el);
+    if (!el) return;
+    let i = 0;
+    const full = field.value;
+    el.innerHTML = '<span class="cursor"></span>';
+
+    function typeChar() {
+      if (i >= full.length) {
+        el.textContent = full;
+        return;
+      }
+      el.innerHTML = full.slice(0, i+1) + '<span class="cursor"></span>';
+      i++;
+      const delay = 40 + Math.random() * 60;
+      setTimeout(typeChar, delay);
+    }
+    typeChar();
+  }
+
+  state.writeTimer = setInterval(() => {
+    elapsed++;
+    const pct = 1 - elapsed / TOTAL;
+    timerBar.style.width = (pct * 100) + '%';
+    timerText.textContent = (TOTAL - elapsed) + 's';
+    if (pct < 0.3) timerBar.style.background = '#e05555';
+    else if (pct < 0.6) timerBar.style.background = '#d4a843';
+
+    // Write fields at scheduled times
+    if (fieldIdx < fields.length && elapsed >= fields[fieldIdx].delay) {
+      writeField(fields[fieldIdx]);
+      fieldIdx++;
+    }
+
+    if (elapsed >= TOTAL) {
+      clearInterval(state.writeTimer);
+      finishWriting();
+    }
+  }, 1000);
+
+  // Dialog updates
+  setTimeout(() => addDialog(state.currentCustomer.name, 'Tôi đang điền thông tin...'), 5000);
+  setTimeout(() => addDialog(state.currentCustomer.name, 'Xin chờ tôi một chút ạ...'), 25000);
+  setTimeout(() => addDialog(state.currentCustomer.name, 'Tôi viết xong rồi ạ. Phiền nhân viên kiểm tra giúp tôi.'), (TOTAL - 3) * 1000);
+}
+
+function finishWriting() {
+  state.phase = 'checking';
+
+  document.getElementById('timer-bar-wrap').style.display = 'none';
+  document.getElementById('timer-text').style.display = 'none';
+
+  // Highlight errors on paper
+  highlightErrors();
+
+  document.getElementById('btn-approve').disabled = false;
+  document.getElementById('btn-reject').disabled = false;
+  document.getElementById('btn-select-paper').disabled = true;
+}
+
+// ═══════════════════════════════
+// HIGHLIGHT ERRORS
+// ═══════════════════════════════
+
+function highlightErrors() {
+  const doc = state.currentDoc;
+  const errors = doc.errors;
+  const errList = [];
+
+  if (errors.includes('amount_text_mismatch')) {
+    document.getElementById('pv-amount-text').classList.add('error-field');
+    errList.push('Số tiền bằng chữ không khớp với số tiền bằng số');
+  }
+  if (errors.includes('format_error')) {
+    document.getElementById('pv-amount').classList.add('error-field');
+    errList.push('Số tiền bằng số không đúng định dạng (phải là chữ số)');
+  }
+  if (errors.includes('missing_content')) {
+    document.getElementById('pv-content').classList.add('error-field');
+    errList.push('Thiếu nội dung giao dịch');
+  }
+  if (errors.includes('amount_zero')) {
+    document.getElementById('pv-amount').classList.add('error-field');
+    errList.push('Số tiền bằng 0 – không hợp lệ');
+  }
+  if (errors.includes('wrong_account_format')) {
+    document.getElementById('pv-account').classList.add('error-field');
+    errList.push('Số tài khoản có ký tự không hợp lệ (XX)');
+  }
+
+  state.docErrors = errList;
+
+  if (errList.length > 0) {
+    const el = document.getElementById('error-list');
+    const ul = document.getElementById('error-items');
+    ul.innerHTML = errList.map(e => `<li>${e}</li>`).join('');
+    el.style.display = 'block';
+  }
+}
+
+// ═══════════════════════════════
+// APPROVE / REJECT
+// ═══════════════════════════════
+
+document.getElementById('btn-approve').onclick = () => {
+  if (state.phase !== 'checking') return;
+  const hasError = state.currentDoc.hasError;
+
+  if (hasError) {
+    // Wrong decision: approved a bad doc
+    state.wrong++;
+    state.score -= 30;
+    showNotification('❌ Sai! Giấy tờ có lỗi mà bạn đã duyệt! -30 điểm', true);
+    showScorePop('-30', false);
+    stampPaper('approved');
+    addDialog('Bạn (GDV)', 'Duyệt hồ sơ.');
+    setTimeout(() => endTransaction(false, 'approve'), 1500);
+  } else {
+    // Correct: no errors, approved
+    state.correct++;
+    state.score += 50;
+    showNotification('✅ Đúng! Giấy tờ hợp lệ, đã duyệt. +50 điểm');
+    showScorePop('+50', true);
+    stampPaper('approved');
+    addDialog('Bạn (GDV)', 'Hồ sơ hợp lệ, đã duyệt.');
+
+    if (state.currentDoc.service !== 'open') {
+      // Go to cashout phase
+      setTimeout(() => {
+        state.phase = 'cashout';
+        addDialog(state.currentCustomer.name, 'Cảm ơn! Vậy tôi lấy tiền được chưa ạ?');
+        document.getElementById('btn-approve').disabled = true;
+        document.getElementById('btn-reject').disabled = true;
+        const panel = document.getElementById('cash-confirm-panel');
+        panel.style.display = 'block';
+        const amt = state.currentDoc.amount;
+        document.getElementById('cash-confirm-text').textContent = `Khách muốn nhận ${formatCash(amt)}`;
+      }, 1000);
+    } else {
+      setTimeout(() => endTransaction(true, 'approve'), 1500);
+    }
+  }
+
+  updateHUD();
+};
+
+document.getElementById('btn-give-cash').onclick = () => {
+  if (state.phase !== 'cashout') return;
+  const amt = state.currentDoc.amount;
+
+  if (amt > state.cash) {
+    addDialog('Bạn (GDV)', 'Xin lỗi, quầy không đủ tiền mặt!');
+    showNotification('⚠️ Không đủ tiền tại quầy!', true);
+    setTimeout(() => endTransaction(true, 'cashout'), 1500);
+    return;
+  }
+
+  state.cash -= amt;
+  state.score += 20;
+  updateHUD();
+  addDialog('Bạn (GDV)', `Đây là ${formatCash(amt)} của quý khách.`);
+  addDialog(state.currentCustomer.name, 'Cảm ơn nhân viên rất nhiều! Tôi sẽ quay lại lần sau.');
+  showScorePop('+20', true);
+  document.getElementById('cash-confirm-panel').style.display = 'none';
+  document.getElementById('btn-approve').disabled = true;
+  document.getElementById('btn-reject').disabled = true;
+  setTimeout(() => endTransaction(true, 'cashout'), 2000);
+};
+
+document.getElementById('btn-reject').onclick = () => {
+  if (state.phase !== 'checking') return;
+  const hasError = state.currentDoc.hasError;
+
+  if (!hasError) {
+    // Wrong: rejected a valid doc
+    state.wrong++;
+    state.score -= 20;
+    showNotification('❌ Sai! Giấy tờ hợp lệ mà bạn từ chối. -20 điểm', true);
+    showScorePop('-20', false);
+    addDialog('Bạn (GDV)', 'Xin lỗi, hồ sơ không được duyệt.');
+    addDialog(state.currentCustomer.name, 'Ủa? Sao vậy nhân viên? Giấy tôi điền đúng mà...');
+    stampPaper('rejected');
+    setTimeout(() => endTransaction(false, 'reject'), 2000);
+  } else {
+    // Correct: rejected a bad doc
+    state.correct++;
+    state.score += 40;
+    showNotification('✅ Đúng! Phát hiện lỗi và từ chối hợp lý. +40 điểm');
+    showScorePop('+40', true);
+    stampPaper('rejected');
+    addDialog('Bạn (GDV)', 'Hồ sơ có lỗi, vui lòng điền lại.');
+    addDialog(state.currentCustomer.name, 'Ồ xin lỗi, để tôi điền lại. Cảm ơn nhân viên!');
+    setTimeout(() => endTransaction(true, 'reject'), 2000);
+  }
+
+  updateHUD();
+};
+
+// ═══════════════════════════════
+// END TRANSACTION
+// ═══════════════════════════════
+
+function endTransaction(success, type) {
+  state.phase = 'idle';
+  state.customersServed++;
+  document.getElementById('customer-count').textContent = '👥 Khách đã phục vụ: ' + state.customersServed;
+
+  const diff = ['Dễ','Trung bình','Khó','Rất khó'][Math.min(Math.floor(state.customersServed/3), 3)];
+  document.getElementById('difficulty-label').textContent = '📊 Mức độ: ' + diff;
+
+  // Release counter
+  if (state.activeCounter !== null) {
+    state.counters[state.activeCounter - 1].busy = false;
+    state.activeCounter = null;
+  }
+
+  document.getElementById('btn-approve').disabled = true;
+  document.getElementById('btn-reject').disabled = true;
+  document.getElementById('btn-select-paper').disabled = true;
+  document.getElementById('cash-confirm-panel').style.display = 'none';
+  document.getElementById('error-list').style.display = 'none';
+
+  renderCounters();
+  updateHUD();
+
+  setTimeout(() => {
+    document.getElementById('paper').style.display = 'none';
+    document.getElementById('idle-msg').style.display = 'block';
+    document.getElementById('npc-avatar').textContent = '🏦';
+    document.getElementById('npc-name').textContent = 'Chờ khách...';
+    document.getElementById('npc-type').textContent = 'Chọn quầy để bắt đầu';
+  }, 1000);
+}
+
+// ═══════════════════════════════
+// STAMP
+// ═══════════════════════════════
+
+function stampPaper(type) {
+  const stamp = document.getElementById('paper-stamp');
+  stamp.textContent = type === 'approved' ? 'ĐÃ DUYỆT' : 'TỪ CHỐI';
+  stamp.className = 'paper-stamp ' + (type === 'approved' ? 'approved' : 'rejected');
+}
+
+// ═══════════════════════════════
+// DIALOG
+// ═══════════════════════════════
+
+function clearDialog() {
+  document.getElementById('dialog-log').innerHTML = '';
+}
+
+function addDialog(speaker, text) {
+  const log = document.getElementById('dialog-log');
+  const isPlayer = speaker.startsWith('Bạn');
+  const div = document.createElement('div');
+  div.className = 'dialog-bubble' + (isPlayer ? ' player' : '');
+  div.innerHTML = `<div class="dialog-speaker">${speaker}</div>${text}`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ═══════════════════════════════
+// HUD
+// ═══════════════════════════════
+
+function updateHUD() {
+  document.getElementById('hud-cash').textContent = formatCash(state.cash);
+  document.getElementById('hud-correct').textContent = state.correct;
+  document.getElementById('hud-wrong').textContent = state.wrong;
+  document.getElementById('hud-score').textContent = state.score;
+}
+
+// ═══════════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════════
+
+function showNotification(text, isError) {
+  const el = document.createElement('div');
+  el.className = 'notification';
+  el.style.borderColor = isError ? 'var(--red)' : 'var(--green)';
+  el.style.color = isError ? '#ffaaaa' : '#a0ffc0';
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2700);
+}
+
+function showScorePop(text, isGood) {
+  const el = document.createElement('div');
+  el.className = 'score-pop';
+  el.style.color = isGood ? '#a0ffc0' : '#ff9999';
+  el.textContent = text;
+  el.style.left = Math.random() * 40 + 30 + '%';
+  el.style.top = '50%';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1600);
+}
+
+// ═══════════════════════════════
+// START
+// ═══════════════════════════════
+init();
+</script>
+</body>
+</html>
