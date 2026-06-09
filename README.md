@@ -1,1 +1,1 @@
-# game
+đây là dự án chung
