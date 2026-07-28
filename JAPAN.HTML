@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>屋台にほんご — Yatai Nihongo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-night:#131c33;
+    --bg-night2:#1c2c4e;
+    --bg-night3:#0d1524;
+    --paper:#f3ecda;
+    --paper-dark:#e6d9b8;
+    --ink:#241f18;
+    --lantern:#d2452a;
+    --lantern-dark:#a52f1c;
+    --gold:#d1a53c;
+    --matcha:#4c8c6b;
+    --matcha-dark:#316549;
+    --sky-star:#f4e9c9;
+    --wrong:#c94444;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(255,220,150,0.08), transparent 45%),
+      radial-gradient(ellipse at 80% 10%, rgba(255,220,150,0.06), transparent 40%),
+      linear-gradient(180deg, var(--bg-night3) 0%, var(--bg-night) 45%, var(--bg-night2) 100%);
+    font-family:'Be Vietnam Pro', sans-serif;
+    color:var(--paper);
+    overflow-x:hidden;
+    position:relative;
+  }
+  body::before{
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      radial-gradient(1px 1px at 10% 15%, var(--sky-star), transparent),
+      radial-gradient(1px 1px at 30% 8%, var(--sky-star), transparent),
+      radial-gradient(1px 1px at 50% 20%, var(--sky-star), transparent),
+      radial-gradient(1px 1px at 70% 5%, var(--sky-star), transparent),
+      radial-gradient(1px 1px at 85% 18%, var(--sky-star), transparent),
+      radial-gradient(1px 1px at 92% 30%, var(--sky-star), transparent),
+      radial-gradient(1px 1px at 15% 35%, var(--sky-star), transparent),
+      radial-gradient(1px 1px at 45% 40%, var(--sky-star), transparent);
+    opacity:0.5;
+    pointer-events:none;
+    z-index:0;
+  }
+  .jp{font-family:'Shippori Mincho', serif;}
+  #app{position:relative; z-index:1; max-width:760px; margin:0 auto; padding:28px 18px 60px;}
+
+  /* ---------- Header ---------- */
+  .brand{ text-align:center; margin-bottom:30px; }
+  .brand-title{
+    font-family:'Shippori Mincho', serif;
+    font-weight:800;
+    font-size:2.6em;
+    letter-spacing:0.08em;
+    color:var(--paper);
+    text-shadow:0 0 18px rgba(210,69,42,0.55), 0 2px 0 rgba(0,0,0,0.3);
+    margin:0;
+  }
+  .brand-sub{
+    font-size:0.82em;
+    color:var(--gold);
+    letter-spacing:0.12em;
+    margin-top:6px;
+    text-transform:uppercase;
+    font-weight:600;
+  }
+  .rope{
+    height:2px;
+    background:linear-gradient(90deg, transparent, var(--paper-dark) 15%, var(--paper-dark) 85%, transparent);
+    margin:22px auto 0;
+    max-width:600px;
+    opacity:0.35;
+  }
+
+  /* ---------- Lantern menu cards (home) ---------- */
+  .lantern-row{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:22px 18px;
+    margin-top:34px;
+  }
+  @media (max-width:480px){ .lantern-row{grid-template-columns:1fr;} }
+  .lantern{
+    position:relative;
+    background:radial-gradient(circle at 50% 30%, #e8593a, var(--lantern) 55%, var(--lantern-dark) 100%);
+    border:2px solid var(--gold);
+    border-radius:26px 26px 32px 32px;
+    padding:26px 16px 20px;
+    text-align:center;
+    cursor:pointer;
+    color:var(--paper);
+    box-shadow:0 0 24px rgba(210,69,42,0.35), inset 0 0 20px rgba(0,0,0,0.15);
+    transition:transform 0.18s ease, box-shadow 0.18s ease;
+    font-family:'Be Vietnam Pro', sans-serif;
+  }
+  .lantern::before{
+    content:'';
+    position:absolute; top:-18px; left:50%; transform:translateX(-50%);
+    width:2px; height:18px; background:var(--paper-dark); opacity:0.6;
+  }
+  .lantern::after{
+    content:'';
+    position:absolute; bottom:6px; left:50%; transform:translateX(-50%);
+    width:34px; height:3px; background:var(--gold); border-radius:2px; opacity:0.7;
+  }
+  .lantern:hover{ transform:translateY(-4px); box-shadow:0 6px 28px rgba(210,69,42,0.5), inset 0 0 20px rgba(0,0,0,0.15); }
+  .lantern .kanji{ font-family:'Shippori Mincho', serif; font-size:1.5em; font-weight:700; display:block; margin-bottom:6px; }
+  .lantern .desc{ font-size:0.78em; opacity:0.92; line-height:1.4; }
+
+  /* ---------- Panels / cards ---------- */
+  .panel{
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:18px;
+    padding:26px 22px;
+    box-shadow:0 10px 34px rgba(0,0,0,0.35);
+    margin-top:18px;
+  }
+  .panel-dark{
+    background:linear-gradient(160deg, var(--bg-night2), var(--bg-night3));
+    color:var(--paper);
+    border:1px solid rgba(209,165,60,0.35);
+    border-radius:18px;
+    padding:24px 20px;
+    margin-top:18px;
+  }
+  .btn{
+    font-family:'Be Vietnam Pro', sans-serif;
+    font-weight:700;
+    border:none;
+    border-radius:12px;
+    padding:12px 18px;
+    cursor:pointer;
+    font-size:0.95em;
+    transition:transform 0.12s ease, filter 0.12s ease;
+  }
+  .btn:active{ transform:scale(0.97); }
+  .btn-primary{ background:var(--lantern); color:#fff; }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-ghost{ background:transparent; border:1.5px solid var(--paper-dark); color:var(--ink); }
+  .btn-gold{ background:var(--gold); color:#241f18; }
+  .btn-matcha{ background:var(--matcha); color:#fff; }
+  .btn-back{ background:none; border:none; color:var(--gold); font-weight:700; cursor:pointer; font-size:0.85em; padding:6px 0; }
+
+  .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .topbar h2{ font-family:'Shippori Mincho', serif; margin:0; font-size:1.3em; }
+  .stat-pill{
+    font-family:'JetBrains Mono', monospace;
+    background:rgba(209,165,60,0.16);
+    border:1px solid var(--gold);
+    color:var(--gold);
+    padding:5px 12px;
+    border-radius:20px;
+    font-size:0.82em;
+    font-weight:700;
+  }
+
+  /* Quiz */
+  .quiz-word{ text-align:center; font-family:'Shippori Mincho', serif; font-size:2.2em; font-weight:700; margin:18px 0 6px; }
+  .quiz-hint{ text-align:center; opacity:0.6; font-size:0.85em; margin-bottom:20px; }
+  .options-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:420px){ .options-grid{grid-template-columns:1fr;} }
+  .opt-btn{
+    background:#fff;
+    border:2px solid var(--paper-dark);
+    border-radius:12px;
+    padding:14px 10px;
+    font-size:1em;
+    font-weight:600;
+    cursor:pointer;
+    color:var(--ink);
+    font-family:'Be Vietnam Pro', sans-serif;
+    transition:all 0.15s ease;
+  }
+  .opt-btn:hover{ border-color:var(--lantern); }
+  .opt-btn.correct{ background:var(--matcha); border-color:var(--matcha-dark); color:#fff; }
+  .opt-btn.wrong{ background:var(--wrong); border-color:#8f2b2b; color:#fff; }
+  .opt-btn:disabled{ cursor:default; }
+
+  /* Memory */
+  .memo-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:9px; margin-top:16px; }
+  @media (max-width:480px){ .memo-grid{grid-template-columns:repeat(3, 1fr);} }
+  .memo-card{
+    aspect-ratio:1/1;
+    background:linear-gradient(160deg, var(--lantern), var(--lantern-dark));
+    border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    color:transparent;
+    font-family:'Shippori Mincho', serif;
+    font-weight:700;
+    font-size:0.95em;
+    text-align:center;
+    padding:4px;
+    border:2px solid var(--gold);
+    transition:transform 0.15s ease;
+    user-select:none;
+  }
+  .memo-card.flipped{ background:#fff; color:var(--ink); transform:none; }
+  .memo-card.matched{ background:var(--matcha); color:#fff; border-color:var(--matcha-dark); opacity:0.85; cursor:default; }
+
+  /* Particle drag */
+  .sentence-box{ text-align:center; font-family:'Shippori Mincho', serif; font-size:1.6em; margin:24px 0 4px; line-height:1.6; }
+  .blank{
+    display:inline-block; min-width:44px; border-bottom:3px dashed var(--lantern);
+    padding:0 6px; color:var(--lantern); font-weight:700;
+  }
+  .reading{ text-align:center; opacity:0.55; font-size:0.85em; margin-bottom:4px; }
+  .meaning-line{ text-align:center; opacity:0.75; font-size:0.9em; margin-bottom:22px; font-style:italic; }
+  .particle-choices{ display:flex; gap:14px; justify-content:center; margin-top:8px; }
+  .particle-btn{
+    width:64px; height:64px; border-radius:50%;
+    border:2px solid var(--paper-dark);
+    background:#fff; color:var(--ink);
+    font-family:'Shippori Mincho', serif; font-size:1.5em; font-weight:800;
+    cursor:pointer;
+  }
+  .particle-btn.correct{ background:var(--matcha); color:#fff; border-color:var(--matcha-dark); }
+  .particle-btn.wrong{ background:var(--wrong); color:#fff; border-color:#8f2b2b; }
+
+  /* Restaurant adventure */
+  .dialogue{
+    background:rgba(0,0,0,0.22);
+    border-left:3px solid var(--gold);
+    padding:14px 16px;
+    border-radius:0 10px 10px 0;
+    margin-bottom:18px;
+    font-size:0.96em;
+    line-height:1.6;
+  }
+  .choice-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+  @media (max-width:480px){ .choice-grid{grid-template-columns:repeat(2, 1fr);} }
+  .choice-card{
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:12px;
+    padding:14px 8px;
+    text-align:center;
+    cursor:pointer;
+    border:2px solid transparent;
+    font-weight:600;
+  }
+  .choice-card:hover{ border-color:var(--lantern); }
+  .choice-card .k{ font-family:'Shippori Mincho', serif; font-size:1.15em; display:block; }
+  .choice-card .m{ font-size:0.76em; opacity:0.65; display:block; margin-top:3px; }
+
+  .progress-bar{ height:6px; background:rgba(255,255,255,0.12); border-radius:4px; overflow:hidden; margin-bottom:20px; }
+  .progress-fill{ height:100%; background:var(--gold); transition:width 0.3s ease; }
+
+  .speak-btn{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:34px; height:34px; border-radius:50%;
+    border:2px solid var(--gold); background:rgba(209,165,60,0.14);
+    color:var(--gold); font-size:1.05em; cursor:pointer; vertical-align:middle;
+    margin-left:8px; transition:transform 0.12s ease, background 0.12s ease;
+  }
+  .speak-btn:hover{ background:var(--gold); color:#241f18; }
+  .speak-btn:active{ transform:scale(0.92); }
+  .speak-btn.small{ width:26px; height:26px; font-size:0.8em; margin-left:5px; }
+  .speak-btn.light{ border-color:var(--lantern); color:var(--lantern); background:rgba(210,69,42,0.08); }
+  .choice-card{ position:relative; }
+  .choice-card .speak-btn{ position:absolute; top:4px; right:4px; margin:0; }
+  .voice-note{ text-align:center; font-size:0.7em; opacity:0.45; margin-top:8px; }
+  .center{ text-align:center; }
+  .big-emoji{ font-size:3em; margin-bottom:6px; }
+  .summary-score{ font-family:'JetBrains Mono', monospace; font-size:2.4em; font-weight:700; color:var(--gold); }
+  footer.note{ text-align:center; opacity:0.4; font-size:0.75em; margin-top:36px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============ DATA ============ */
+const VERBS = [
+  {kana:"たべます", dict:"たべる", meaning:"ăn", particle:"を", obj:"ごはん", objMeaning:"cơm", verbKanji:"食べます", full:"ごはんを食べます", fullMeaning:"Ăn cơm"},
+  {kana:"のみます", dict:"のむ", meaning:"uống", particle:"を", obj:"みず", objMeaning:"nước", verbKanji:"飲みます", full:"みずを飲みます", fullMeaning:"Uống nước"},
+  {kana:"すいます", dict:"すう", meaning:"hút (thuốc)", particle:"を", obj:"たばこ", objMeaning:"thuốc lá", verbKanji:"吸います", full:"たばこを吸います", fullMeaning:"Hút thuốc"},
+  {kana:"みます", dict:"みる", meaning:"xem / nhìn", particle:"を", obj:"テレビ", objMeaning:"ti vi", verbKanji:"見ます", full:"テレビを見ます", fullMeaning:"Xem ti vi"},
+  {kana:"ききます", dict:"きく", meaning:"nghe", particle:"を", obj:"おんがく", objMeaning:"âm nhạc", verbKanji:"聞きます", full:"おんがくを聞きます", fullMeaning:"Nghe nhạc"},
+  {kana:"よみます", dict:"よむ", meaning:"đọc", particle:"を", obj:"ほん", objMeaning:"sách", verbKanji:"読みます", full:"ほんを読みます", fullMeaning:"Đọc sách"},
+  {kana:"かきます", dict:"かく", meaning:"viết", particle:"を", obj:"てがみ", objMeaning:"lá thư", verbKanji:"書きます", full:"てがみを書きます", fullMeaning:"Viết thư"},
+  {kana:"かいます", dict:"かう", meaning:"mua", particle:"を", obj:"パン", objMeaning:"bánh mì", verbKanji:"買います", full:"パンを買います", fullMeaning:"Mua bánh mì"},
+  {kana:"とります", dict:"とる", meaning:"chụp (ảnh)", particle:"を", obj:"しゃしん", objMeaning:"tấm hình", verbKanji:"撮ります", full:"しゃしんを撮ります", fullMeaning:"Chụp ảnh"},
+  {kana:"します", dict:"する", meaning:"làm", particle:"を", obj:"しゅくだい", objMeaning:"bài tập", verbKanji:"します", full:"しゅくだいをします", fullMeaning:"Làm bài tập"},
+  {kana:"あいます", dict:"あう", meaning:"gặp", particle:"に", obj:"ともだち", objMeaning:"bạn bè", verbKanji:"会います", full:"ともだちに会います", fullMeaning:"Gặp bạn"},
+];
+const MEALS = [
+  {kana:"ごはん", meaning:"cơm / bữa ăn"},
+  {kana:"あさごはん", meaning:"bữa sáng"},
+  {kana:"ひるごはん", meaning:"bữa trưa"},
+  {kana:"ばんごはん", meaning:"bữa tối"},
+];
+const FOODS = [
+  {kana:"パン", meaning:"bánh mì"},
+  {kana:"たまご", meaning:"trứng"},
+  {kana:"にく", meaning:"thịt"},
+  {kana:"さかな", meaning:"cá"},
+  {kana:"やさい", meaning:"rau"},
+  {kana:"くだもの", meaning:"trái cây"},
+];
+const DRINKS = [
+  {kana:"みず", meaning:"nước"},
+  {kana:"おちゃ", meaning:"trà xanh"},
+  {kana:"こうちゃ", meaning:"hồng trà"},
+  {kana:"ぎゅうにゅう", meaning:"sữa"},
+];
+const ALL_VOCAB = [...VERBS, ...MEALS, ...FOODS, ...DRINKS];
+
+/* ============ UTIL ============ */
+function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function sample(arr,n){ return shuffle(arr).slice(0,n); }
+function el(html){ const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstElementChild; }
+
+/* ---- Text-to-speech (tiếng Nhật) ---- */
+let jaVoice = null;
+function loadJaVoice(){
+  if(!window.speechSynthesis) return;
+  const voices = window.speechSynthesis.getVoices();
+  jaVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ja')) || null;
+}
+if(window.speechSynthesis){
+  loadJaVoice();
+  window.speechSynthesis.onvoiceschanged = loadJaVoice;
+}
+function speakJP(text){
+  if(!window.speechSynthesis){ alert('Trình duyệt này chưa hỗ trợ phát âm giọng nói.'); return; }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ja-JP';
+  u.rate = 0.82;
+  u.pitch = 1;
+  if(jaVoice) u.voice = jaVoice;
+  window.speechSynthesis.speak(u);
+}
+function speakBtn(text, cls){
+  const b = document.createElement('button');
+  b.className = 'speak-btn ' + (cls||'');
+  b.type = 'button';
+  b.innerHTML = '🔊';
+  b.title = 'Nghe phát âm';
+  b.onclick = (ev)=>{ ev.stopPropagation(); speakJP(text); };
+  return b;
+}
+
+const app = document.getElementById('app');
+let state = { screen:'home' };
+
+/* ============ HOME ============ */
+function renderHome(){
+  app.innerHTML = `
+    <div class="brand">
+      <p class="jp brand-title">屋台にほんご</p>
+      <p class="brand-sub">Yatai Nihongo · Quán ăn đêm học tiếng Nhật</p>
+      <div class="rope"></div>
+    </div>
+    <div class="lantern-row">
+      <div class="lantern" id="go-quiz">
+        <span class="kanji jp">択</span>
+        <span class="desc">Trắc nghiệm ghép nghĩa<br>toàn bộ từ vựng</span>
+      </div>
+      <div class="lantern" id="go-memory">
+        <span class="kanji jp">憶</span>
+        <span class="desc">Lật thẻ trí nhớ<br>ghép kana ↔ nghĩa</span>
+      </div>
+      <div class="lantern" id="go-particle">
+        <span class="kanji jp">助</span>
+        <span class="desc">Kéo thả trợ từ<br>を / に</span>
+      </div>
+      <div class="lantern" id="go-restaurant">
+        <span class="kanji jp">膳</span>
+        <span class="desc">Phiêu lưu gọi món<br>ở quán ăn</span>
+      </div>
+    </div>
+    <footer class="note">11 động từ · 4 bữa ăn · 6 món ăn · 4 thức uống — từ danh sách bạn gửi</footer>
+  `;
+  document.getElementById('go-quiz').onclick = ()=>startQuiz();
+  document.getElementById('go-memory').onclick = ()=>startMemory();
+  document.getElementById('go-particle').onclick = ()=>startParticle();
+  document.getElementById('go-restaurant').onclick = ()=>startRestaurant();
+}
+
+function backButton(){
+  return `<button class="btn-back" id="backHome">← Về quán chính</button>`;
+}
+function wireBack(){
+  const b = document.getElementById('backHome');
+  if(b) b.onclick = ()=>{ state = {screen:'home'}; renderHome(); };
+}
+
+/* ============ QUIZ MODE ============ */
+let quiz;
+function startQuiz(){
+  quiz = { pool: shuffle(ALL_VOCAB).slice(0,12), index:0, score:0, total:12 };
+  renderQuiz();
+}
+function nextQuizQuestion(){
+  const q = quiz.pool[quiz.index];
+  const wrongPool = ALL_VOCAB.filter(v=>v.meaning!==q.meaning);
+  const wrongs = sample(wrongPool,3).map(v=>v.meaning);
+  const options = shuffle([q.meaning, ...wrongs]);
+  return {q, options};
+}
+function renderQuiz(){
+  if(quiz.index >= quiz.total){ renderQuizSummary(); return; }
+  const {q, options} = nextQuizQuestion();
+  app.innerHTML = `
+    ${backButton()}
+    <div class="panel">
+      <div class="topbar">
+        <h2 class="jp">択 Trắc nghiệm</h2>
+        <span class="stat-pill">${quiz.index+1}/${quiz.total} · ${quiz.score} điểm</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(quiz.index/quiz.total)*100}%"></div></div>
+      <p class="quiz-word jp">${q.kana}<span id="quizSpeak"></span></p>
+      <p class="quiz-hint">Từ này nghĩa là gì?</p>
+      <div class="options-grid" id="opts"></div>
+    </div>
+  `;
+  wireBack();
+  document.getElementById('quizSpeak').appendChild(speakBtn(q.kana));
+  speakJP(q.kana);
+  const optsWrap = document.getElementById('opts');
+  options.forEach(optText=>{
+    const btn = el(`<button class="opt-btn">${optText}</button>`);
+    btn.onclick = ()=>{
+      const buttons = optsWrap.querySelectorAll('.opt-btn');
+      buttons.forEach(b=>b.disabled=true);
+      if(optText === q.meaning){
+        btn.classList.add('correct');
+        quiz.score++;
+      } else {
+        btn.classList.add('wrong');
+        buttons.forEach(b=>{ if(b.textContent===q.meaning) b.classList.add('correct'); });
+      }
+      setTimeout(()=>{ quiz.index++; renderQuiz(); }, 850);
+    };
+    optsWrap.appendChild(btn);
+  });
+}
+function renderQuizSummary(){
+  const pct = Math.round((quiz.score/quiz.total)*100);
+  const msg = pct>=80 ? "Giỏi quá bạn ơi, chủ quán mời thêm trà! 🍵" : pct>=50 ? "Khá lắm, luyện thêm chút nữa nhé!" : "Không sao, quay lại luyện tiếp nào!";
+  app.innerHTML = `
+    ${backButton()}
+    <div class="panel center">
+      <div class="big-emoji">🏮</div>
+      <h2 class="jp">Kết quả</h2>
+      <p class="summary-score">${quiz.score}/${quiz.total}</p>
+      <p>${msg}</p>
+      <button class="btn btn-primary" id="retry">Chơi lại</button>
+    </div>
+  `;
+  wireBack();
+  document.getElementById('retry').onclick = startQuiz;
+}
+
+/* ============ MEMORY MODE ============ */
+let memo;
+function startMemory(){
+  const pool = sample([...FOODS, ...DRINKS, ...MEALS], 8);
+  let cards = [];
+  pool.forEach((w,i)=>{
+    cards.push({id:'k'+i, pairId:i, text:w.kana, isKana:true});
+    cards.push({id:'m'+i, pairId:i, text:w.meaning, isKana:false});
+  });
+  cards = shuffle(cards);
+  memo = { cards, flipped:[], matched:[], moves:0 };
+  renderMemory();
+}
+function renderMemory(){
+  const allMatched = memo.matched.length === memo.cards.length;
+  app.innerHTML = `
+    ${backButton()}
+    <div class="panel">
+      <div class="topbar">
+        <h2 class="jp">憶 Lật thẻ trí nhớ</h2>
+        <span class="stat-pill">${memo.moves} lượt</span>
+      </div>
+      <p class="quiz-hint" style="margin-bottom:0;">Ghép từ tiếng Nhật với nghĩa tiếng Việt</p>
+      <div class="memo-grid" id="grid"></div>
+      ${allMatched ? `<div class="center" style="margin-top:20px;"><p>Xong rồi! Chủ quán khen bạn nhớ dai ghê 👏</p><button class="btn btn-primary" id="retryMemo">Chơi ván mới</button></div>` : ''}
+    </div>
+  `;
+  wireBack();
+  const grid = document.getElementById('grid');
+  memo.cards.forEach(c=>{
+    const isMatched = memo.matched.includes(c.pairId);
+    const isFlipped = memo.flipped.includes(c.id) || isMatched;
+    const cls = isMatched ? 'matched' : (isFlipped ? 'flipped' : '');
+    const cardEl = el(`<div class="memo-card ${cls} ${c.isKana?'jp':''}" data-id="${c.id}">${isFlipped ? c.text : '屋'}</div>`);
+    if(!isMatched){
+      cardEl.onclick = ()=>{
+        handleMemoFlip(c);
+        if(isFlipped && c.isKana) speakJP(c.text);
+      };
+    } else if(c.isKana){
+      cardEl.onclick = ()=> speakJP(c.text);
+      cardEl.style.cursor = 'pointer';
+    }
+    grid.appendChild(cardEl);
+  });
+  const retryBtn = document.getElementById('retryMemo');
+  if(retryBtn) retryBtn.onclick = startMemory;
+}
+function handleMemoFlip(card){
+  if(memo.flipped.includes(card.id)) return;
+  if(memo.flipped.length >= 2) return;
+  if(memo.matched.includes(card.pairId)) return;
+  memo.flipped.push(card.id);
+  if(memo.flipped.length === 2){
+    memo.moves++;
+    const [id1,id2] = memo.flipped;
+    const c1 = memo.cards.find(c=>c.id===id1);
+    const c2 = memo.cards.find(c=>c.id===id2);
+    renderMemory();
+    setTimeout(()=>{
+      if(c1.pairId === c2.pairId && c1.id !== c2.id){
+        memo.matched.push(c1.pairId);
+      }
+      memo.flipped = [];
+      renderMemory();
+    }, 700);
+  } else {
+    renderMemory();
+  }
+}
+
+/* ============ PARTICLE MODE ============ */
+let particle;
+function startParticle(){
+  particle = { pool: shuffle(VERBS), index:0, score:0, total: VERBS.length };
+  renderParticle();
+}
+function renderParticle(){
+  if(particle.index >= particle.total){ renderParticleSummary(); return; }
+  const q = particle.pool[particle.index];
+  app.innerHTML = `
+    ${backButton()}
+    <div class="panel">
+      <div class="topbar">
+        <h2 class="jp">助 Trợ từ を / に</h2>
+        <span class="stat-pill">${particle.index+1}/${particle.total} · ${particle.score} điểm</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(particle.index/particle.total)*100}%"></div></div>
+      <p class="sentence-box jp">${q.obj}<span class="blank" id="blank">？</span>${q.verbKanji}<span id="pSpeak"></span></p>
+      <p class="reading">${q.kana}</p>
+      <p class="meaning-line">${q.objMeaning} — ${q.meaning}</p>
+      <div class="particle-choices" id="choices">
+        <button class="particle-btn jp" data-p="を">を</button>
+        <button class="particle-btn jp" data-p="に">に</button>
+      </div>
+    </div>
+  `;
+  wireBack();
+  document.getElementById('pSpeak').appendChild(speakBtn(q.obj + ' ' + q.kana, 'small'));
+  const buttons = document.querySelectorAll('.particle-btn');
+  buttons.forEach(b=>{
+    b.onclick = ()=>{
+      buttons.forEach(bb=>bb.disabled=true);
+      const chosen = b.dataset.p;
+      document.getElementById('blank').textContent = q.particle;
+      if(chosen === q.particle){
+        b.classList.add('correct');
+        particle.score++;
+      } else {
+        b.classList.add('wrong');
+        buttons.forEach(bb=>{ if(bb.dataset.p===q.particle) bb.classList.add('correct'); });
+      }
+      speakJP(q.obj + q.particle + q.kana);
+      setTimeout(()=>{ particle.index++; renderParticle(); }, 1100);
+    };
+  });
+}
+function renderParticleSummary(){
+  const pct = Math.round((particle.score/particle.total)*100);
+  const note = particle.pool.some(v=>v.particle==='に')
+    ? "Nhớ nè: hầu hết dùng を, riêng 会います (gặp) lại đi với に — một ngoại lệ hay gặp!"
+    : "";
+  app.innerHTML = `
+    ${backButton()}
+    <div class="panel center">
+      <div class="big-emoji">🍶</div>
+      <h2 class="jp">Kết quả</h2>
+      <p class="summary-score">${particle.score}/${particle.total}</p>
+      <p style="font-size:0.85em; opacity:0.75;">${note}</p>
+      <button class="btn btn-primary" id="retry">Chơi lại</button>
+    </div>
+  `;
+  wireBack();
+  document.getElementById('retry').onclick = startParticle;
+}
+
+/* ============ RESTAURANT ADVENTURE ============ */
+let resta;
+function startRestaurant(){
+  resta = { round:0, rounds: shuffle(MEALS.slice(1)), points:0, step:'meal', chosenFood:null, chosenDrink:null };
+  renderRestaurantIntro();
+}
+function renderRestaurantIntro(){
+  app.innerHTML = `
+    ${backButton()}
+    <div class="panel-dark">
+      <h2 class="jp" style="text-align:center;">膳 Phiêu lưu gọi món</h2>
+      <div class="dialogue">
+        Bạn bước vào một quán ăn nhỏ ven đường trong đêm. Ánh đèn lồng đỏ ấm áp, mùi thức ăn thơm lừng.<br><br>
+        Chủ quán mỉm cười: <em>「いらっしゃいませ！」</em> — "Xin mời vào!"<br><br>
+        Hôm nay bạn sẽ gọi món cho 3 bữa: sáng, trưa, tối. Mỗi bữa chọn 1 món ăn và 1 thức uống bằng tiếng Nhật nhé!
+      </div>
+      <div class="center"><button class="btn btn-primary" id="beginResta">Bắt đầu gọi món</button></div>
+    </div>
+  `;
+  wireBack();
+  document.getElementById('beginResta').onclick = ()=>{ resta.step='meal'; renderRestaurantRound(); };
+}
+function renderRestaurantRound(){
+  if(resta.round >= resta.rounds.length){ renderRestaurantEnd(); return; }
+  const meal = resta.rounds[resta.round];
+  if(resta.step === 'food'){
+    app.innerHTML = `
+      ${backButton()}
+      <div class="panel-dark">
+        <div class="topbar"><h2 class="jp">膳 ${meal.kana}</h2><span class="stat-pill">${resta.points} điểm</span></div>
+        <div class="dialogue">Chủ quán hỏi: 「${meal.kana}に何を食べますか？」— "Bữa ${meal.meaning} bạn muốn ăn gì?"</div>
+        <div class="choice-grid" id="foodChoices"></div>
+      </div>
+    `;
+    wireBack();
+    const grid = document.getElementById('foodChoices');
+    FOODS.forEach(f=>{
+      const card = el(`<div class="choice-card"><span class="k jp">${f.kana}</span><span class="m">${f.meaning}</span></div>`);
+      card.appendChild(speakBtn(f.kana, 'small light'));
+      card.onclick = ()=>{ resta.chosenFood = f; resta.step='drink'; renderRestaurantRound(); };
+      grid.appendChild(card);
+    });
+    return;
+  }
+  if(resta.step === 'drink'){
+    app.innerHTML = `
+      ${backButton()}
+      <div class="panel-dark">
+        <div class="topbar"><h2 class="jp">膳 ${meal.kana}</h2><span class="stat-pill">${resta.points} điểm</span></div>
+        <div class="dialogue">Còn uống gì không bạn? 「何を飲みますか？」</div>
+        <div class="choice-grid" id="drinkChoices"></div>
+      </div>
+    `;
+    wireBack();
+    const grid = document.getElementById('drinkChoices');
+    DRINKS.forEach(d=>{
+      const card = el(`<div class="choice-card"><span class="k jp">${d.kana}</span><span class="m">${d.meaning}</span></div>`);
+      card.onclick = ()=>{ resta.chosenDrink = d; resta.step='confirm'; renderRestaurantRound(); };
+      grid.appendChild(card);
+    });
+    return;
+  }
+  if(resta.step === 'confirm'){
+    resta.points += 10;
+    app.innerHTML = `
+      ${backButton()}
+      <div class="panel-dark">
+        <div class="topbar"><h2 class="jp">膳 ${meal.kana}</h2><span class="stat-pill">${resta.points} điểm</span></div>
+        <div class="dialogue">
+          Bạn gọi món:<br><br>
+          <span class="jp" style="font-size:1.3em;">${meal.kana}に${resta.chosenFood.kana}を食べます。</span><br>
+          <span style="opacity:0.7; font-size:0.85em;">→ Bữa ${meal.meaning}, ăn ${resta.chosenFood.meaning}.</span><br><br>
+          <span class="jp" style="font-size:1.3em;">${resta.chosenDrink.kana}を飲みます。</span><br>
+          <span style="opacity:0.7; font-size:0.85em;">→ Uống ${resta.chosenDrink.meaning}.</span><br><br>
+          Chủ quán gật đầu: 「かしこまりました！」— "Đã hiểu, xin chờ chút!"
+        </div>
+        <div class="center"><button class="btn btn-matcha" id="nextRound">${resta.round < resta.rounds.length-1 ? 'Bữa tiếp theo' : 'Xem kết quả'}</button></div>
+      </div>
+    `;
+    wireBack();
+    document.getElementById('nextRound').onclick = ()=>{
+      resta.round++; resta.step='food'; resta.chosenFood=null; resta.chosenDrink=null;
+      renderRestaurantRound();
+    };
+    return;
+  }
+  // step === 'meal' (first entry)
+  resta.step = 'food';
+  renderRestaurantRound();
+}
+function renderRestaurantEnd(){
+  app.innerHTML = `
+    ${backButton()}
+    <div class="panel-dark center">
+      <div class="big-emoji">🏮</div>
+      <h2 class="jp">Cảm ơn đã ghé quán!</h2>
+      <p class="summary-score">${resta.points} điểm</p>
+      <p>Chủ quán vẫy tay: 「ありがとうございました！またきてください！」<br><span style="opacity:0.7; font-size:0.85em;">"Cảm ơn bạn! Hẹn gặp lại nhé!"</span></p>
+      <button class="btn btn-primary" id="retryResta">Ghé quán lần nữa</button>
+    </div>
+  `;
+  wireBack();
+  document.getElementById('retryResta').onclick = startRestaurant;
+}
+
+/* ============ INIT ============ */
+renderHome();
+</script>
+</body>
+</html>
